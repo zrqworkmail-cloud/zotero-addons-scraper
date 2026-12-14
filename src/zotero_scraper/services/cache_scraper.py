@@ -61,7 +61,11 @@ class CacheScraper:
             List of addon info dictionaries.
         """
         self._release_existence.clear()
+        self.version_output_files.clear()
         repos = self._load_repos_from_input()
+        if not repos:
+            logger.error("No addon sources found in %s", self.config.input_dir)
+            return []
         logger.info(f"Generating addon info for {len(repos)} repositories")
 
         addon_infos: list[AddonInfo] = []
@@ -85,6 +89,12 @@ class CacheScraper:
         # Apply fallback from previous versions
         for url in self.config.previous_info_urls:
             result = self.fallback.apply_fallback(result, url)
+
+        # A single version may have no matches, but an empty full catalog
+        # must not replace the last successful batch or any of its slices.
+        if not result:
+            self.cache.save()
+            return []
 
         # Sort: recommended first, then by stars (descending)
         result.sort(

@@ -151,6 +151,10 @@ def main() -> int:
     # Create configuration
     config = ScraperConfig.from_args(args)
 
+    if not config.input_dir.is_dir():
+        logger.error("Addon input is not a directory: %s", config.input_dir)
+        return 1
+
     # Ensure directories exist
     config.cache.cache_dir.mkdir(parents=True, exist_ok=True)
     config.cache.runtime_xpi_dir.mkdir(parents=True, exist_ok=True)
@@ -201,6 +205,9 @@ def main() -> int:
         scraper.github.get_rate_limit()
 
     addon_infos = scraper.scrape_all()
+    if not addon_infos:
+        logger.error("No addons generated; previous output retained, publication skipped")
+        return 1
     logger.info(f"Generated info for {len(addon_infos)} addons")
 
     # Step 3: Publish to GitHub release (if requested)
